@@ -1,8 +1,9 @@
 import { emailQueue } from "@b/utils/emails";
 import { baseNumberSchema, baseStringSchema } from "@b/utils/schema";
+import { models } from "@b/db";
 
 export async function sendStakingInitiationEmail(user, stake, pool, reward) {
-  const stakeDate = new Date(stake.stake_date).toLocaleDateString("en-US", {
+  const stakeDate = new Date(stake.createdAt).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -10,7 +11,11 @@ export async function sendStakingInitiationEmail(user, stake, pool, reward) {
     minute: "2-digit",
   });
 
-  const releaseDate = new Date(stake.release_date).toLocaleDateString("en-US", {
+  const duration = await models.stakingDuration.findByPk(stake.durationId);
+  const releaseDate = new Date(stake.createdAt);
+  releaseDate.setDate(releaseDate.getDate() + duration.duration);
+
+  const releaseDateFormatted = releaseDate.toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -25,7 +30,7 @@ export async function sendStakingInitiationEmail(user, stake, pool, reward) {
     STAKE_AMOUNT: stake.amount.toString(),
     TOKEN_SYMBOL: pool.currency,
     STAKE_DATE: stakeDate,
-    RELEASE_DATE: releaseDate,
+    RELEASE_DATE: releaseDateFormatted,
     EXPECTED_REWARD: reward,
   };
 
